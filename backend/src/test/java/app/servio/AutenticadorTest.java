@@ -15,6 +15,7 @@ import app.servio.tenant.TenantContext;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.UUID;
+import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -113,8 +114,48 @@ class AutenticadorTest extends ComPostgres {
                 .isExactlyInstanceOf(LoginInvalidoException.class)
                 .hasMessage(MENSAGEM)
                 .hasNoCause();
-        // com ou sem usuário, o hash é conferido: o tempo de resposta não revela o motivo
-        verify(codificador).matches(any(), any());
+        // com ou sem usuário, confere-se um hash com o mesmo custo: o tempo não revela o motivo
+        var conferido = ArgumentCaptor.forClass(String.class);
+        verify(codificador).matches(any(), conferido.capture());
+        assertThat(parametros(conferido.getValue())).isEqualTo(parametros(codificador.encode("x")));
+    }
+
+    /** Algoritmo, versão e custo de um hash Argon2, sem o sal e o resumo. */
+    private static String parametros(String hash) {
+        assertThat(hash).startsWith("$argon2");
+        return hash.substring(0, hash.lastIndexOf('$', hash.lastIndexOf('$') - 1));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"GESTOR", "MECANICO"})
+    void oPrincipalLevaOPerfilGravado(Perfil perfil) {
+        var id = usuario(oficinaA, "outro@oficina.test", SENHA, true, perfil.name());
+
+        assertThat(autenticador.autenticar("oficina-a", "outro@oficina.test", SENHA))
+                .isEqualTo(new UsuarioAutenticado(id, oficinaA, perfil));
+    }
+
+    /** A RN-19 não manda aparar a senha: os espaços das pontas fazem parte dela. */
+    @Test
+    void espacosNasPontasDaSenhaContam() {
+        usuario(oficinaA, "espacos@oficina.test", " " + SENHA + " ", true);
+
+        assertThat(autenticador.autenticar("oficina-a", "espacos@oficina.test", " " + SENHA + " "))
+                .isNotNull();
+        assertFalhaGenerica("oficina-a", "espacos@oficina.test", SENHA);
+        assertFalhaGenerica("oficina-a", "atendente@oficina.test", " " + SENHA);
+    }
+
+    /** Numa transação já aberta o tenant não chegaria ao banco, e só o slug existente quebraria. */
+    @ParameterizedTest
+    @CsvSource({"oficina-a", "nao-existe"})
+    void recusaSerChamadoDentroDeUmaTransacao(String slug) {
+        var transacao = new TransactionTemplate(gerente);
+
+        assertThatThrownBy(() -> transacao.execute(
+                        t -> autenticador.autenticar(slug, "atendente@oficina.test", SENHA)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("fora de transação");
     }
 
     private UUID oficina(String slug, boolean ativa) throws SQLException {
@@ -125,13 +166,17 @@ class AutenticadorTest extends ComPostgres {
     }
 
     private UUID usuario(UUID oficina, String email, String senha, boolean ativo) {
+        return usuario(oficina, email, senha, ativo, "ATENDENTE");
+    }
+
+    private UUID usuario(UUID oficina, String email, String senha, boolean ativo, String perfil) {
         var id = UUID.randomUUID();
         var hash = codificador.encode(senha);
         TenantContext.executarComo(oficina, () -> new TransactionTemplate(gerente)
                 .execute(t -> jdbc.update(
                         "insert into usuarios (tenant_id, id, email, senha_hash, perfil, ativo)"
-                                + " values (?, ?, ?, ?, 'ATENDENTE', ?)",
-                        oficina, id, email, hash, ativo)));
+                                + " values (?, ?, ?, ?, ?, ?)",
+                        oficina, id, email, hash, perfil, ativo)));
         return id;
     }
 

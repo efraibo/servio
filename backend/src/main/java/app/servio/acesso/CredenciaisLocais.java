@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * Credenciais guardadas na própria aplicação (ADR-0002, regra 2). O slug só localiza a credencial; quem
@@ -33,6 +34,10 @@ class CredenciaisLocais implements Autenticador {
 
     @Override
     public UsuarioAutenticado autenticar(String slug, String email, String senha) {
+        // vale para qualquer slug: senão, só o existente falharia diferente dos outros (RN-20)
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            throw new IllegalStateException("autentique fora de transação");
+        }
         var oficina = oficinaAtiva(slug);
         var usuario = oficina.flatMap(id -> usuario(id, email));
         var confere = codificador.matches(
