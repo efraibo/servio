@@ -1,6 +1,7 @@
 // 🔵
 package app.servio.acesso;
 
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -10,4 +11,6 @@ interface Usuarios extends JpaRepository<Usuario, UUID> {
     boolean existsByPerfilAndAtivoTrue(Perfil perfil);
 
     boolean existsByEmail(String email);
+
+    Optional<Usuario> findByEmail(String email);
 }

@@ -42,4 +42,16 @@ class Usuario {
     UUID id() {
         return id;
     }
+
+    String senhaHash() {
+        return senhaHash;
+    }
+
+    Perfil perfil() {
+        return perfil;
+    }
+
+    boolean ativo() {
+        return ativo;
+    }
 }
