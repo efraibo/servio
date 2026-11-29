@@ -2,7 +2,7 @@
 documento: PRD
 produto: Servio
 release: R1 (MVP — Gestão)
-versao: 1.6
+versao: 1.7
 status: Aprovado (2026-11-19)
 autor: Evandro Nascimento (PO/TL) com apoio de IA
 criado: 2026-11-19
@@ -126,7 +126,7 @@ Prioridade MoSCoW: **M** = obrigatório, **S** = deveria ter, **C** = se der tem
 | RN-16 | Serviço: duração em minutos, maior que 0 e até 480; preço base maior ou igual a 0 (zero permitido para cortesia); nome único por tenant entre os serviços ativos. |
 | RN-17 | Marca do tenant: cor primária e secundária em hexadecimal; logo PNG ou SVG com até 500 KB. O armazenamento do logo é definido em ADR. As cores primária e secundária são obrigatórias. |
 | RN-18 | Provisionamento: o primeiro tenant e o primeiro Gestor são criados por script de provisionamento. Não há tela de administração da plataforma na R1. |
-| RN-19 | Autenticação (valores de referência para a ADR): sessão expira em 8h; senha com no mínimo 8 caracteres; bloqueio de 15 minutos após 5 tentativas inválidas seguidas. Senha formada só por espaços é recusada. |
+| RN-19 | Autenticação (valores de referência para a ADR): sessão expira em 8h; senha com no mínimo 8 e no máximo 128 caracteres; bloqueio de 15 minutos após 5 tentativas inválidas seguidas. Senha formada só por espaços é recusada. |
 | RN-20 | Falha de login mostra sempre a mesma mensagem: "E-mail ou senha inválidos. Após 5 tentativas, o acesso fica bloqueado por 15 minutos." A mensagem não muda quando a conta está bloqueada, para não revelar o estado da conta. Usuário desativado recebe essa mesma mensagem, mesmo com a senha certa. |
 | RN-21 | O slug da oficina é público (aparece no link compartilhado com a equipe). Slug inexistente mostra a tela de login neutra, sem nome nem cores, e o envio retorna o mesmo erro genérico. |
 | RN-22 | O e-mail do usuário é único por oficina, sem diferenciar maiúsculas e minúsculas, e é armazenado em minúsculas. O mesmo e-mail pode existir em oficinas diferentes. Deve ter formato básico de e-mail e até 254 caracteres. |
@@ -190,6 +190,7 @@ Decisões padrão adotadas na aprovação, revisáveis em versões futuras:
 | D8 | Dúvidas na revisão das estórias de login | RN-24; RN-17 passa a exigir as duas cores |
 | D9 | Dúvidas na revisão da SRV-6 e da SRV-21 sobre validação no provisionamento | RN-19, RN-22 e RN-24 ampliadas |
 | D10 | Dúvida na SRV-14: o que acontece quando um usuário desativado tenta entrar | RN-20 ampliada |
+| D11 | Dúvida na SRV-45: não havia tamanho máximo de senha | 128 caracteres (RN-19), no login e no provisionamento |
 
 ## 12. Critérios de pronto da release
 
@@ -220,3 +221,4 @@ Decisões padrão adotadas na aprovação, revisáveis em versões futuras:
 | 1.4 | 2026-11-28 | Evandro | RN-24 e ajuste da RN-17, a partir da revisão das estórias de login (D8) |
 | 1.5 | 2026-11-28 | Evandro | Validação de senha, e-mail e slug no provisionamento (D9) |
 | 1.6 | 2026-11-28 | Evandro | Login de usuário desativado (D10) |
+| 1.7 | 2026-11-28 | Evandro | Tamanho máximo da senha (D11) |

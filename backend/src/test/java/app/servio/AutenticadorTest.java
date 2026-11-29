@@ -5,12 +5,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import app.servio.acesso.Autenticador;
 import app.servio.acesso.LoginInvalidoException;
 import app.servio.acesso.Perfil;
 import app.servio.acesso.UsuarioAutenticado;
+import app.servio.tenant.ProvisionamentoDeTenant;
 import app.servio.tenant.TenantContext;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -50,6 +52,9 @@ class AutenticadorTest extends ComPostgres {
 
     @MockitoSpyBean
     private PasswordEncoder codificador;
+
+    @MockitoSpyBean
+    private ProvisionamentoDeTenant oficinas;
 
     private UUID oficinaA;
     private UUID oficinaB;
@@ -106,6 +111,35 @@ class AutenticadorTest extends ComPostgres {
     void caractereNuloNaEntradaDaAMesmaResposta() {
         assertFalhaGenerica("oficina-a\0", "atendente@oficina.test", SENHA);
         assertFalhaGenerica("oficina-a", "atendente\0@oficina.test", SENHA);
+    }
+
+    /** SRV-45, RN-19: nem a credencial que já exista com senha longa entra. */
+    @Test
+    void senhaAcimaDe128CaracteresEFalhaSemConferirASenhaDigitada() {
+        usuario(oficinaA, "longa@oficina.test", "s".repeat(129), true);
+        usuario(oficinaA, "limite@oficina.test", "\uD835\uDD64".repeat(128), true);
+
+        assertThat(autenticador.autenticar("oficina-a", "limite@oficina.test", "\uD835\uDD64".repeat(128)))
+                .isNotNull();
+        assertFalhaGenerica("oficina-a", "longa@oficina.test", "s".repeat(129));
+        var digitada = ArgumentCaptor.forClass(CharSequence.class);
+        clearInvocations(codificador);
+        assertThatThrownBy(() -> autenticador.autenticar("oficina-a", "longa@oficina.test", "s".repeat(129)))
+                .isInstanceOf(LoginInvalidoException.class);
+        verify(codificador).matches(digitada.capture(), any());
+        assertThat(digitada.getValue()).isEmpty();
+    }
+
+    /** RN-22 e RN-24: acima do limite não há o que procurar. */
+    @Test
+    void emailESlugAcimaDoLimiteDaoAMesmaResposta() {
+        var email = "g".repeat(255 - "@oficina.test".length()) + "@oficina.test";
+        usuario(oficinaA, email, SENHA, true);
+
+        assertFalhaGenerica("oficina-a", email, SENHA);
+        clearInvocations(oficinas);
+        assertFalhaGenerica("a".repeat(64), "atendente@oficina.test", SENHA);
+        verify(oficinas, never()).consultarPorSlug(any());
     }
 
     private void assertFalhaGenerica(String slug, String email, String senha) {

@@ -160,6 +160,7 @@ class ProvisionamentoDeGestorTest extends ComPostgres {
         return Stream.of(
                 arguments("gestor@oficina.test", "        ", "só por espaços"),
                 arguments("gestor@oficina.test", "\t\t\t\t\u00a0\u00a0\u00a0\u00a0", "só por espaços"),
+                arguments("gestor@oficina.test", "s".repeat(129), "no máximo 128"),
                 arguments("gestor.oficina.test", SENHA, "e-mail inválido"),
                 arguments("@oficina.test", SENHA, "e-mail inválido"),
                 arguments("gestor@", SENHA, "e-mail inválido"),
@@ -167,6 +168,13 @@ class ProvisionamentoDeGestorTest extends ComPostgres {
                 arguments("ges tor@oficina.test", SENHA, "e-mail inválido"),
                 arguments("gestor@oficina\u00a0.test", SENHA, "e-mail inválido"),
                 arguments(emailCom(255), SENHA, "no máximo 254"));
+    }
+
+    @Test
+    void senhaComExatamente128CaracteresEAceita() {
+        gestores.provisionar("oficina-a", "gestor@oficina.test", "\uD835\uDD64".repeat(128));
+
+        assertThat(usuarios(oficina)).hasSize(1);
     }
 
     @ParameterizedTest

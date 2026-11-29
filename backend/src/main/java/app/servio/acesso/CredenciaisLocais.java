@@ -40,9 +40,11 @@ class CredenciaisLocais implements Autenticador {
         }
         var oficina = oficinaAtiva(slug);
         var usuario = oficina.flatMap(id -> usuario(id, email));
+        // senha acima do limite não é processada: confere-se a vazia, e a entrada falha (RN-19)
+        var aceitavel = senha != null && RegrasDeEntrada.cabe(senha, RegrasDeEntrada.TAMANHO_MAXIMO_DA_SENHA);
         var confere = codificador.matches(
-                senha == null ? "" : senha, usuario.map(Usuario::senhaHash).orElse(hashFicticio));
-        if (!confere || usuario.isEmpty() || !usuario.get().ativo()) {
+                aceitavel ? senha : "", usuario.map(Usuario::senhaHash).orElse(hashFicticio));
+        if (!aceitavel || !confere || usuario.isEmpty() || !usuario.get().ativo()) {
             throw new LoginInvalidoException();
         }
         return new UsuarioAutenticado(
@@ -50,7 +52,7 @@ class CredenciaisLocais implements Autenticador {
     }
 
     private Optional<UUID> oficinaAtiva(String slug) {
-        if (!consultavel(slug)) {
+        if (!consultavel(slug) || !RegrasDeEntrada.cabe(slug, RegrasDeEntrada.TAMANHO_MAXIMO_DO_SLUG)) {
             return Optional.empty();
         }
         return oficinas.consultarPorSlug(slug).filter(Tenant::ativo).map(Tenant::id);
@@ -62,6 +64,9 @@ class CredenciaisLocais implements Autenticador {
         }
         // como é gravado: sem os espaços das pontas e em minúsculas (RN-22)
         var normalizado = email.strip().toLowerCase(Locale.ROOT);
+        if (!RegrasDeEntrada.cabe(normalizado, RegrasDeEntrada.TAMANHO_MAXIMO_DO_EMAIL)) {
+            return Optional.empty();
+        }
         return TenantContext.executarComo(oficina, () -> leitura.porEmail(normalizado));
     }
 
