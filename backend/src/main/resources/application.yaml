@@ -1,5 +1,8 @@
 # 🔵 ADR-0001, condição 1: a aplicação usa o papel restrito; as migrações, o papel dono.
 spring:
+  autoconfigure:
+    # sem isto o Spring Boot cria um usuário "user" com senha aleatória no log
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
   jpa:
     open-in-view: false # ADR-0001, condição 13
   datasource:

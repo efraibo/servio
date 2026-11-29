@@ -92,10 +92,7 @@ class CoberturaDeRlsTest extends ComPostgres {
 
     @Test
     void tabelasDaListaNominalSaoIgnoradas() throws SQLException, IOException {
-        // tenants já existe (SRV-6)
-        for (var tabela : List.of("spring_session", "spring_session_attributes")) {
-            executar("CREATE TABLE " + tabela + " (id uuid)");
-        }
+        // tenants (SRV-6) e as de sessão (SRV-45) já existem, sem tenant_id
         executar("CREATE TABLE tenants_extra (id uuid)");
         assertThat(violacoes()).containsExactly("public.tenants_extra: sem tenant_id e fora da lista de plataforma");
     }
